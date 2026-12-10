@@ -177,14 +177,7 @@ export async function downloadTdsPackage(
 		const zip = new AdmZip(buffer);
 		zip.extractAllTo(destDir, true);
 	} else {
-		const gunzip = zlib.createGunzip();
-		await new Promise<void>((resolve, reject) => {
-			const extractor = tar.extract({ cwd: destDir });
-			extractor.on("finish", () => resolve());
-			extractor.on("error", reject);
-			gunzip.pipe(extractor);
-			gunzip.end(buffer);
-		});
+		await tar.extract({ cwd: destDir, input: zlib.gunzipSync(buffer) });
 	}
 
 	// If the zip was a source zip (not a TDS archive), the files are

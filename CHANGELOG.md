@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Minimum VS Code version raised from 1.96 to 1.101 (first release with the Node 22 runtime, required by `tar` 8).
+- Dependency updates: `tar` 8.1.7.
+
 ## [1.0.0] - 2026-11-02
 
 ### Changed
