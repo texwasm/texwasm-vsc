@@ -308,7 +308,7 @@
     "compile": "node esbuild.config.js",
     "compile-test": "node esbuild.config.js --test",
     "watch": "node esbuild.config.js --watch",
-    "lint": "biome lint src",
+    "lint": "biome ci src",
     "typecheck": "tsc --noEmit",
     "test": "npm run compile && npm run compile-test && node dist/test/runTest.js",
     "test:unit": "npm run compile && mocha",

@@ -36,9 +36,7 @@ export function formatLatex(source: string, indent: string): string {
 		if (rawEnv !== undefined) {
 			const endRe = new RegExp(`\\\\end\\s*\\{${escapeRegExp(rawEnv)}\\}`);
 			if (endRe.test(rawLine)) {
-				result.push(
-					indent.repeat(Math.max(0, depth - 1)) + rawLine.trim(),
-				);
+				result.push(indent.repeat(Math.max(0, depth - 1)) + rawLine.trim());
 				depth = Math.max(0, depth - 1);
 				rawEnv = undefined;
 			} else {
@@ -58,12 +56,10 @@ export function formatLatex(source: string, indent: string): string {
 
 		// A fully balanced environment opened and closed on the same line
 		// (\begin{x}...\end{x}) sits at the current depth, like its \begin.
-		const balancedInline =
-			begins.length > 0 && begins.length === ends.length;
+		const balancedInline = begins.length > 0 && begins.length === ends.length;
 		const startsWithBegin = /^\\begin\s*\{/.test(line);
-		const indentLevel = startsWithBegin && balancedInline
-			? depth
-			: depth - ends.length;
+		const indentLevel =
+			startsWithBegin && balancedInline ? depth : depth - ends.length;
 
 		result.push(indent.repeat(Math.max(0, indentLevel)) + line);
 

@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { readFontNames, type FontIndexEntry } from "../engine/fontResolver";
+import { type FontIndexEntry, readFontNames } from "../engine/fontResolver";
 
 /**
  * System fonts are fonts installed on the host operating system (e.g. the
@@ -153,9 +153,7 @@ export async function buildSystemFontIndex(
 						active--;
 						scanned++;
 						if (scanned % 25 === 0 || scanned === files.length) {
-							onProgress?.(
-								`Indexed ${indexed}/${scanned} font(s)…`,
-							);
+							onProgress?.(`Indexed ${indexed}/${scanned} font(s)…`);
 						}
 						if (active === 0 && cursor >= files.length) {
 							resolve();
@@ -171,7 +169,9 @@ export async function buildSystemFontIndex(
 	onProgress?.(`Indexed ${index.size} unique font families.`);
 	return index;
 
-	async function processFile(file: string): Promise<SystemFontEntry | undefined> {
+	async function processFile(
+		file: string,
+	): Promise<SystemFontEntry | undefined> {
 		let stat: fs.Stats;
 		try {
 			stat = await fs.promises.stat(file);
@@ -292,7 +292,9 @@ export async function saveSystemFontIndexToCache(
 	await fs.promises.writeFile(cachePath, JSON.stringify(cache), "utf8");
 }
 
-export async function invalidateSystemFontIndex(cacheDir: string): Promise<void> {
+export async function invalidateSystemFontIndex(
+	cacheDir: string,
+): Promise<void> {
 	const cachePath = path.join(cacheDir, CACHE_FILENAME);
 	try {
 		await fs.promises.unlink(cachePath);
@@ -320,14 +322,13 @@ export async function getOrBuildSystemFontIndex(
 	if (!options.forceRebuild) {
 		const cached = await loadSystemFontIndexFromCache(cacheDir);
 		if (cached && cached.size > 0) {
-			options.onProgress?.(
-				`Loaded ${cached.size} system font(s) from cache.`,
-			);
+			options.onProgress?.(`Loaded ${cached.size} system font(s) from cache.`);
 			return cached;
 		}
 	}
 
-	const directories = options.directories ?? getSystemFontDirectories(options.extraDirectories);
+	const directories =
+		options.directories ?? getSystemFontDirectories(options.extraDirectories);
 	const index = await buildSystemFontIndex({
 		directories,
 		onProgress: options.onProgress,

@@ -43,7 +43,12 @@ export class Compiler {
 	assetsReady(): boolean {
 		const dir = this.assetsDir;
 		const includeExtra = getIncludeExtraBundle();
-		const required = ["busytex.js", "busytex.wasm", "texlive-basic.js", "texlive-basic.data"];
+		const required = [
+			"busytex.js",
+			"busytex.wasm",
+			"texlive-basic.js",
+			"texlive-basic.data",
+		];
 		if (includeExtra) {
 			required.push("texlive-extra.js", "texlive-extra.data");
 		}
@@ -87,12 +92,12 @@ export class Compiler {
 			const requestId = msg.requestId ?? Math.random();
 			(msg as unknown as Record<string, unknown>).requestId = requestId;
 
-const handler = (response: WorkerResponse) => {
-		if ("requestId" in response && response.requestId === requestId) {
-			worker.off("message", handler);
-			resolve(response);
-		}
-	};
+			const handler = (response: WorkerResponse) => {
+				if ("requestId" in response && response.requestId === requestId) {
+					worker.off("message", handler);
+					resolve(response);
+				}
+			};
 			worker.on("message", handler);
 			worker.postMessage(msg);
 
@@ -107,13 +112,13 @@ const handler = (response: WorkerResponse) => {
 		if (this.initialized) return;
 
 		await this.withWorker(async (worker) => {
-		const result = (await this.sendAndWait(worker, {
-			type: "init",
-			requestId: 0,
-			assetsDir: this.assetsDir,
-			biberAssetsDir: this.biberAssetsDir,
-			includeExtraBundle: getIncludeExtraBundle(),
-		})) as WorkerInitResponse;
+			const result = (await this.sendAndWait(worker, {
+				type: "init",
+				requestId: 0,
+				assetsDir: this.assetsDir,
+				biberAssetsDir: this.biberAssetsDir,
+				includeExtraBundle: getIncludeExtraBundle(),
+			})) as WorkerInitResponse;
 			if (!result.success) {
 				throw new Error(result.errorMessage || "Engine initialization failed");
 			}

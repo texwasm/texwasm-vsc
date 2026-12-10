@@ -1,7 +1,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type * as vscode from "vscode";
-import { collectPackageNames, scanForPackageRefs } from "../engine/packageScanner";
+import {
+	collectPackageNames,
+	scanForPackageRefs,
+} from "../engine/packageScanner";
 import type { ProjectFile } from "../engine/types";
 import {
 	type CtanPackageInfo,
@@ -24,10 +27,16 @@ async function concurrentPool<T, R>(
 
 	for (const [index, item] of items.entries()) {
 		const task = fn(item, index).then(
-			(r) => { results[index] = r; },
-			() => { /* individual failures are swallowed */ },
+			(r) => {
+				results[index] = r;
+			},
+			() => {
+				/* individual failures are swallowed */
+			},
 		);
-		const onDone = task.then(() => { executing.delete(onDone); });
+		const onDone = task.then(() => {
+			executing.delete(onDone);
+		});
 		executing.add(onDone);
 		if (executing.size >= concurrency) {
 			await Promise.race(executing);
@@ -37,6 +46,7 @@ async function concurrentPool<T, R>(
 	await Promise.allSettled(executing);
 	return results;
 }
+
 import { getPackageCacheDir, resolveAssetPath } from "./storage";
 
 // Shared with wasmWorker.ts (duplicated to avoid cross-module dependency)
@@ -48,8 +58,7 @@ function extractBalanced(
 	const start = fromEnd ? src.lastIndexOf(marker) : src.indexOf(marker);
 	if (start === -1) throw new Error(`Marker "${marker}" not found`);
 	let contentStart = start + marker.length;
-	while (contentStart < src.length && src[contentStart] === " ")
-		contentStart++;
+	while (contentStart < src.length && src[contentStart] === " ") contentStart++;
 	const openChar = src[contentStart];
 	const closeMap: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
 	const closeChar = closeMap[openChar];
@@ -108,7 +117,14 @@ function discoverDocstripGuards(
 		allGuards.add(m[1]);
 	}
 	// Drop known "documentation/install/driver" guards — they never carry the .sty code.
-	const skipGuards = new Set(["install", "driver", "ignore", "test", "documentation", "readme"]);
+	const skipGuards = new Set([
+		"install",
+		"driver",
+		"ignore",
+		"test",
+		"documentation",
+		"readme",
+	]);
 	const guards = [...allGuards].filter((g) => !skipGuards.has(g.toLowerCase()));
 
 	// Heuristic: keep guards that look like package guards. Order: package-new first
@@ -160,7 +176,9 @@ export function parseInstallDriver(
 	dtxContent: string,
 	dtxBase: string,
 ): InstallFileMapping[] | null {
-	const section = dtxContent.match(/^%<\*install>([\s\S]*?)^%<\/install>/m)?.[1];
+	const section = dtxContent.match(
+		/^%<\*install>([\s\S]*?)^%<\/install>/m,
+	)?.[1];
 	if (!section) return null;
 
 	const mappings: InstallFileMapping[] = [];
@@ -170,7 +188,8 @@ export function parseInstallDriver(
 		const fileName = m[1];
 		const fromBase = path.basename(m[2]);
 		if (fromBase.toLowerCase() !== dtxBase.toLowerCase()) continue;
-		if (INSTALL_SKIP_EXTENSIONS.has(path.extname(fileName).toLowerCase())) continue;
+		if (INSTALL_SKIP_EXTENSIONS.has(path.extname(fileName).toLowerCase()))
+			continue;
 		const guards = m[3]
 			.split(",")
 			.map((g) => g.trim())
@@ -253,7 +272,9 @@ export function parsePreloadFile(jsPath: string): PreloadedInfo {
 	// metadata is either an array or an object with a `files` array
 	const fileDescriptors: { filename?: string }[] = Array.isArray(metadata)
 		? metadata
-		: ((metadata as Record<string, unknown>)?.files as { filename?: string }[]) ?? [];
+		: (((metadata as Record<string, unknown>)?.files as {
+				filename?: string;
+			}[]) ?? []);
 
 	for (const entry of fileDescriptors) {
 		const fn = entry.filename;
@@ -441,8 +462,7 @@ export class PackageCache {
 		if (!hasExact) {
 			const aliasPkg = packageName.toLowerCase();
 			const aliasSource = styCandidates.find((c) => {
-				const base = path
-					.posix
+				const base = path.posix
 					.basename(c.name, path.posix.extname(c.name))
 					.toLowerCase();
 				return base.startsWith(aliasPkg) || aliasPkg.startsWith(base);
@@ -528,7 +548,11 @@ export class PackageCache {
 		// own install driver gated on \let\install=y. We synthesize a tiny
 		// wrapper .ins to invoke the .dtx's install guard via docstrip.
 		const dtxFiles = meta.files.filter(
-			(f) => /\.dtx$/i.test(f) && !insFiles.some((i) => i.replace(/\.ins$/i, ".dtx").toLowerCase() === f.toLowerCase()),
+			(f) =>
+				/\.dtx$/i.test(f) &&
+				!insFiles.some(
+					(i) => i.replace(/\.ins$/i, ".dtx").toLowerCase() === f.toLowerCase(),
+				),
 		);
 
 		// Files the dtx install drivers are expected to produce (e.g. pdflscape
@@ -550,7 +574,9 @@ export class PackageCache {
 			for (const f of mappings) expectedGenerated.add(f.fileName.toLowerCase());
 		}
 		const missingExpected = [...expectedGenerated].filter((name) => {
-			const rel = meta.files.find((f) => path.basename(f).toLowerCase() === name);
+			const rel = meta.files.find(
+				(f) => path.basename(f).toLowerCase() === name,
+			);
 			return !rel || !fs.existsSync(path.join(dir, rel));
 		});
 
@@ -617,9 +643,7 @@ export class PackageCache {
 			if (newFiles.length > 0) {
 				meta.files.push(...newFiles);
 				fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2), "utf-8");
-				progress?.(
-					`Generated ${newFiles.join(", ")} for '${packageName}'.`,
-				);
+				progress?.(`Generated ${newFiles.join(", ")} for '${packageName}'.`);
 			}
 		} catch {
 			// Docstrip is best-effort; compilation continues without the package
@@ -788,8 +812,7 @@ export class PackageCache {
 
 			// Phase 1: Batch-resolve CTAN API queries (high concurrency, lightweight)
 			const toResolve = batch.filter(
-				(name) =>
-					!this.hasPackage(name) && !this.resolvedInfo.has(name),
+				(name) => !this.hasPackage(name) && !this.resolvedInfo.has(name),
 			);
 			if (toResolve.length > 0) {
 				await concurrentPool(toResolve, 10, async (name) => {

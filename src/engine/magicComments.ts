@@ -1,6 +1,7 @@
 import type { EngineType } from "./types";
 
-const DOCUMENTCLASS_PATTERN = /^(?!\s*%)\\documentclass(\s*\[[^\]]*\])?\s*\{[^}]+\}/m;
+const DOCUMENTCLASS_PATTERN =
+	/^(?!\s*%)\\documentclass(\s*\[[^\]]*\])?\s*\{[^}]+\}/m;
 
 const MAGIC_PROGRAM = /^\s*%\s*!\s*TEX\s+program\s*=\s*(\S+)\s*$/im;
 const MAGIC_OPTIONS = /^\s*%\s*!\s*TEX\s+options\s*=\s*(.+)$/im;

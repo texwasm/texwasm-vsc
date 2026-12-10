@@ -36,7 +36,10 @@ export function openPdf(pdfPath: string): void {
 
 /** Open the PDF through the editor resolver (renders in VS Code's PDF viewer)
  *  and surface any failure instead of swallowing it. */
-function openViaResolver(pdfUri: vscode.Uri, viewColumn: vscode.ViewColumn): void {
+function openViaResolver(
+	pdfUri: vscode.Uri,
+	viewColumn: vscode.ViewColumn,
+): void {
 	void vscode.commands
 		.executeCommand("vscode.open", pdfUri, {
 			viewColumn,

@@ -4,14 +4,38 @@ import { readFile } from "../utils/fs";
 import type { ProjectFile } from "./types";
 
 const TEXT_EXTENSIONS = new Set([
-	".tex", ".ltx", ".sty", ".cls", ".clo", ".def", ".cfg",
-	".fd", ".bbx", ".cbx", ".lbx", ".ldf", ".dfu",
-	".bib", ".bst", ".lua", ".ist",
+	".tex",
+	".ltx",
+	".sty",
+	".cls",
+	".clo",
+	".def",
+	".cfg",
+	".fd",
+	".bbx",
+	".cbx",
+	".lbx",
+	".ldf",
+	".dfu",
+	".bib",
+	".bst",
+	".lua",
+	".ist",
 ]);
 
 const BINARY_EXTENSIONS = new Set([
-	".pdf", ".eps", ".png", ".jpg", ".jpeg", ".svg",
-	".otf", ".ttf", ".pfb", ".tfm", ".vf", ".enc",
+	".pdf",
+	".eps",
+	".png",
+	".jpg",
+	".jpeg",
+	".svg",
+	".otf",
+	".ttf",
+	".pfb",
+	".tfm",
+	".vf",
+	".enc",
 ]);
 
 const MAX_FILE_BYTES = 32 * 1024 * 1024;

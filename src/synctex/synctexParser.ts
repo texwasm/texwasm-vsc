@@ -80,7 +80,10 @@ export class SyncTexParser {
 			if (!this.filePageCache.has(normalizedName)) {
 				this.filePageCache.set(normalizedName, new Map());
 			}
-			const lineMap = this.filePageCache.get(normalizedName) as Map<number, Set<number>>;
+			const lineMap = this.filePageCache.get(normalizedName) as Map<
+				number,
+				Set<number>
+			>;
 			if (!lineMap.has(node.line)) {
 				lineMap.set(node.line, new Set());
 			}

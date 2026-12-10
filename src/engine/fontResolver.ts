@@ -87,7 +87,13 @@ function readUShortBE(buf: Buffer, off: number): number {
 	return (buf[off] << 8) | buf[off + 1];
 }
 
-function decodeNameRecord(buf: Buffer, offset: number, length: number, platformID: number, encodingID: number): string {
+function decodeNameRecord(
+	buf: Buffer,
+	offset: number,
+	length: number,
+	platformID: number,
+	encodingID: number,
+): string {
 	const slice = buf.subarray(offset, offset + length);
 	if (platformID === 3 && encodingID === 1) {
 		// UTF-16BE
@@ -129,7 +135,13 @@ function readNameTable(buf: Buffer): NameRecord[] {
 		const length = readUShortBE(buf, recOff + 8);
 		const offset = readUShortBE(buf, recOff + 10);
 		if (stringOffset + offset + length > buf.length) continue;
-		const value = decodeNameRecord(buf, stringOffset + offset, length, platformID, encodingID);
+		const value = decodeNameRecord(
+			buf,
+			stringOffset + offset,
+			length,
+			platformID,
+			encodingID,
+		);
 		records.push({ platformID, encodingID, languageID, nameID, value });
 	}
 	return records;
@@ -137,7 +149,9 @@ function readNameTable(buf: Buffer): NameRecord[] {
 
 function findName(records: NameRecord[], nameID: number): string | undefined {
 	// Prefer Windows English (3/1/0x0409)
-	const winEn = records.find((r) => r.platformID === 3 && r.nameID === nameID && r.languageID === 0x0409);
+	const winEn = records.find(
+		(r) => r.platformID === 3 && r.nameID === nameID && r.languageID === 0x0409,
+	);
 	if (winEn) return winEn.value;
 	// Any Windows entry
 	const win = records.find((r) => r.platformID === 3 && r.nameID === nameID);
@@ -155,7 +169,11 @@ function findName(records: NameRecord[], nameID: number): string | undefined {
  * Read the TTF/OTF "name" table from a font file. Returns family / full / postscript
  * names, or undefined values when missing.
  */
-export function readFontNames(filePath: string): { family?: string; fullName?: string; postscriptName?: string } {
+export function readFontNames(filePath: string): {
+	family?: string;
+	fullName?: string;
+	postscriptName?: string;
+} {
 	let buf: Buffer;
 	try {
 		buf = fs.readFileSync(filePath);
@@ -171,7 +189,8 @@ export function readFontNames(filePath: string): { family?: string; fullName?: s
 		if (dirOff + 16 > buf.length) break;
 		const tag = buf.toString("ascii", dirOff, dirOff + 4);
 		if (tag !== "name") continue;
-		const tableOffset = (readUShortBE(buf, dirOff + 8) << 16) | readUShortBE(buf, dirOff + 10);
+		const tableOffset =
+			(readUShortBE(buf, dirOff + 8) << 16) | readUShortBE(buf, dirOff + 10);
 		if (tableOffset + 6 > buf.length) break;
 		const records = readNameTable(buf.subarray(tableOffset));
 		return {
@@ -265,7 +284,11 @@ function relativeDir(rootDir: string, filePath: string): string {
 	return rel.replace(/\\/g, "/");
 }
 
-function addToIndex(index: Map<string, FontIndexEntry>, name: string, entry: FontIndexEntry): void {
+function addToIndex(
+	index: Map<string, FontIndexEntry>,
+	name: string,
+	entry: FontIndexEntry,
+): void {
 	const key = name.trim().toLowerCase();
 	if (!key) return;
 	const existing = index.get(key);
@@ -274,7 +297,10 @@ function addToIndex(index: Map<string, FontIndexEntry>, name: string, entry: Fon
 		return;
 	}
 	// Prefer the entry whose family matches the key exactly (vs. fullName/postscript fallback)
-	if (entry.family.trim().toLowerCase() === key && existing.family.trim().toLowerCase() !== key) {
+	if (
+		entry.family.trim().toLowerCase() === key &&
+		existing.family.trim().toLowerCase() !== key
+	) {
 		index.set(key, entry);
 	}
 }
@@ -345,7 +371,10 @@ export function extractMacroDefinitions(source: string): Map<string, string> {
 }
 
 /** Expand a control sequence through the given macro map (chained definitions). */
-function resolveMacroValue(name: string, macros?: ReadonlyMap<string, string>): string {
+function resolveMacroValue(
+	name: string,
+	macros?: ReadonlyMap<string, string>,
+): string {
 	let current = name;
 	for (let depth = 0; depth < 10; depth++) {
 		if (!current.startsWith("\\")) break;
@@ -367,7 +396,9 @@ function buildCommandRegex(): RegExp {
 	];
 	// Sort longest-first so prefixes don't shadow (e.g. setromanfont before setmainfont)
 	cmds.sort((a, b) => b.length - a.length);
-	const group = cmds.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+	const group = cmds
+		.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+		.join("|");
 	// Capture groups:
 	//  1 = command name (e.g. "setmainfont", "newfontfamily")
 	//  2 = optional [...] options content
@@ -382,7 +413,10 @@ function buildCommandRegex(): RegExp {
 	);
 }
 
-function indexLineCol(source: string, offset: number): { line: number; column: number } {
+function indexLineCol(
+	source: string,
+	offset: number,
+): { line: number; column: number } {
 	let line = 1;
 	let lastNl = -1;
 	for (let i = 0; i < offset && i < source.length; i++) {
@@ -413,7 +447,10 @@ function lookupFont(
 	return {};
 }
 
-function entryToOptions(entry: FontIndexEntry): { opts: string; basename: string } {
+function entryToOptions(entry: FontIndexEntry): {
+	opts: string;
+	basename: string;
+} {
 	const basename = entry.stem;
 	if (!entry.dirRelativeToRoot || entry.dirRelativeToRoot.startsWith("..")) {
 		// Font at the project root (or outside the project — system font).
@@ -433,7 +470,9 @@ function aliasToOptions(
 ): { opts: string; basename: string } {
 	const ext = path.extname(alias);
 	const basenameWithExt = path.basename(alias);
-	const basename = ext ? basenameWithExt.slice(0, -ext.length) : basenameWithExt;
+	const basename = ext
+		? basenameWithExt.slice(0, -ext.length)
+		: basenameWithExt;
 	let dir = path.dirname(alias);
 	if (dir === ".") dir = "";
 
@@ -473,33 +512,46 @@ function mergeOptions(existing: string, add: string): string {
 	return `${existing},${additions.join(",")}`;
 }
 
-function rewriteOptionsForFontOptions(options: string, index: Map<string, FontIndexEntry>, aliases: Record<string, string>, rootDir: string, unresolved: UnresolvedFontRef[], offset: number, source: string, command: string, macros?: ReadonlyMap<string, string>): string {
-	return options.replace(FONT_OPTION_KEY_PATTERN, (match, key: string, value: string) => {
-		const resolvedValue = resolveMacroValue(value, macros);
-		const hit = lookupFont(resolvedValue, index, aliases);
-		if (!hit.entry && !hit.alias) {
-			if (/\.(otf|ttf)$/i.test(resolvedValue.trim())) return match;
-			const loc = indexLineCol(source, offset + match.indexOf(`${key}={`));
-			unresolved.push({
-				command,
-				name: resolvedValue,
-				line: loc.line,
-				column: loc.column,
-				location: "option",
-				optionKey: key,
-			});
-			return match;
-		}
-		let basename: string;
-		if (hit.entry) {
-			basename = entryToOptions(hit.entry).basename;
-		} else if (hit.alias) {
-			basename = aliasToOptions(hit.alias, rootDir).basename;
-		} else {
-			basename = resolvedValue;
-		}
-		return `${key}={${basename}}`;
-	});
+function rewriteOptionsForFontOptions(
+	options: string,
+	index: Map<string, FontIndexEntry>,
+	aliases: Record<string, string>,
+	rootDir: string,
+	unresolved: UnresolvedFontRef[],
+	offset: number,
+	source: string,
+	command: string,
+	macros?: ReadonlyMap<string, string>,
+): string {
+	return options.replace(
+		FONT_OPTION_KEY_PATTERN,
+		(match, key: string, value: string) => {
+			const resolvedValue = resolveMacroValue(value, macros);
+			const hit = lookupFont(resolvedValue, index, aliases);
+			if (!hit.entry && !hit.alias) {
+				if (/\.(otf|ttf)$/i.test(resolvedValue.trim())) return match;
+				const loc = indexLineCol(source, offset + match.indexOf(`${key}={`));
+				unresolved.push({
+					command,
+					name: resolvedValue,
+					line: loc.line,
+					column: loc.column,
+					location: "option",
+					optionKey: key,
+				});
+				return match;
+			}
+			let basename: string;
+			if (hit.entry) {
+				basename = entryToOptions(hit.entry).basename;
+			} else if (hit.alias) {
+				basename = aliasToOptions(hit.alias, rootDir).basename;
+			} else {
+				basename = resolvedValue;
+			}
+			return `${key}={${basename}}`;
+		},
+	);
 }
 
 export function resolveFontReferences(
@@ -601,11 +653,17 @@ export function resolveFontReferences(
 			}
 
 			const optsStr = newOptions ? `[${newOptions}]` : "";
-			const replacement = isFamilyCommand && cmdName !== undefined
-				? `\\${command}${optsStr}${cmdBraced ? `{${cmdName}}` : `\\${cmdName}`}{${basename}}`
-				: `\\${command}${optsStr}{${basename}}`;
+			const replacement =
+				isFamilyCommand && cmdName !== undefined
+					? `\\${command}${optsStr}${cmdBraced ? `{${cmdName}}` : `\\${cmdName}`}{${basename}}`
+					: `\\${command}${optsStr}{${basename}}`;
 
-			rewritten.push({ command, from: resolvedName, to: basename, line: loc.line });
+			rewritten.push({
+				command,
+				from: resolvedName,
+				to: basename,
+				line: loc.line,
+			});
 			return replacement;
 		},
 	);

@@ -1,20 +1,41 @@
-import type { BiblioBackendType, EngineType, Recipe, RecipeTool, ToolCommand } from "./types";
+import type {
+	BiblioBackendType,
+	EngineType,
+	Recipe,
+	RecipeTool,
+	ToolCommand,
+} from "./types";
 
 export const DEFAULT_TOOLS: RecipeTool[] = [
 	{
 		name: "pdflatex",
 		command: "pdflatex",
-		args: ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "%DOC%"],
+		args: [
+			"-synctex=1",
+			"-interaction=nonstopmode",
+			"-file-line-error",
+			"%DOC%",
+		],
 	},
 	{
 		name: "xelatex",
 		command: "xelatex",
-		args: ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "%DOC%"],
+		args: [
+			"-synctex=1",
+			"-interaction=nonstopmode",
+			"-file-line-error",
+			"%DOC%",
+		],
 	},
 	{
 		name: "lualatex",
 		command: "lualatex",
-		args: ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "%DOC%"],
+		args: [
+			"-synctex=1",
+			"-interaction=nonstopmode",
+			"-file-line-error",
+			"%DOC%",
+		],
 	},
 	{
 		name: "bibtex",
@@ -138,7 +159,14 @@ export function recipeToCompileConfig(
 		compilationPasses = 1;
 	}
 
-	return { engine, compilationPasses, bibtexEnabled, makeindexEnabled, biblioBackend, unhandledTools };
+	return {
+		engine,
+		compilationPasses,
+		bibtexEnabled,
+		makeindexEnabled,
+		biblioBackend,
+		unhandledTools,
+	};
 }
 
 function findTool(name: string, tools: RecipeTool[]): RecipeTool | undefined {
@@ -146,10 +174,14 @@ function findTool(name: string, tools: RecipeTool[]): RecipeTool | undefined {
 }
 
 export function isEngineCommand(command: ToolCommand): boolean {
-	return command === "pdflatex" || command === "xelatex" || command === "lualatex";
+	return (
+		command === "pdflatex" || command === "xelatex" || command === "lualatex"
+	);
 }
 
-export function getEngineForCommand(command: ToolCommand): EngineType | undefined {
+export function getEngineForCommand(
+	command: ToolCommand,
+): EngineType | undefined {
 	switch (command) {
 		case "pdflatex":
 			return "pdflatex";

@@ -12,9 +12,7 @@ let wordCountChannel: vscode.OutputChannel | undefined;
 
 function getWordCountChannel(): vscode.OutputChannel {
 	if (!wordCountChannel) {
-		wordCountChannel = vscode.window.createOutputChannel(
-			"TeXWASM Word Count",
-		);
+		wordCountChannel = vscode.window.createOutputChannel("TeXWASM Word Count");
 	}
 	return wordCountChannel;
 }
@@ -53,9 +51,7 @@ export async function wordCountActiveFile(): Promise<void> {
 export async function wordCountWorkspace(): Promise<void> {
 	const folders = vscode.workspace.workspaceFolders;
 	if (!folders || folders.length === 0) {
-		vscode.window.showErrorMessage(
-			"TeXWASM: No workspace folder is open.",
-		);
+		vscode.window.showErrorMessage("TeXWASM: No workspace folder is open.");
 		return;
 	}
 

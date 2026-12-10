@@ -271,10 +271,7 @@ export class AssetManager {
 									increment: (1 / totalFiles) * 100,
 								});
 
-								await downloadFile(
-									`${bundle.baseUrl}/${file}`,
-									destPath,
-								);
+								await downloadFile(`${bundle.baseUrl}/${file}`, destPath);
 							}
 
 							writeVersion(bundle.dir, bundle.version);

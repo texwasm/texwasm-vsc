@@ -3,6 +3,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { AssetManager, showAssetDownloadError } from "../cache/assetManager";
 import type { PackageCache } from "../cache/packageCache";
+import { getFontIndexDir } from "../cache/storage";
 import {
 	getAutoDownloadPackages,
 	getDefaultRecipe,
@@ -10,8 +11,8 @@ import {
 	getIncludeExtraBundle,
 	getLastUsedRecipe,
 	getOutputDirectory,
-	getRecipeTools,
 	getRecipes,
+	getRecipeTools,
 	getSystemFontDirectories,
 } from "../config/settings";
 import {
@@ -33,7 +34,6 @@ import type { CompileOptions, ProjectFile, StatusState } from "../engine/types";
 import { parseLog } from "../output/logParser";
 import { appendLog, showOutputChannel } from "../output/outputChannel";
 import { openPdf } from "../pdf/pdfViewer";
-import { getFontIndexDir } from "../cache/storage";
 import { getOrBuildSystemFontIndex } from "../utils/systemFonts";
 
 /** Parse LaTeX log for missing file errors, returning missing file names. */
@@ -263,9 +263,7 @@ export async function compileDocument(
 	const assetsReady = await assetManager.ensureAssets();
 	if (!assetsReady) {
 		onStatusChange?.("error");
-		await showAssetDownloadError(
-			"Engine assets are not available.",
-		);
+		await showAssetDownloadError("Engine assets are not available.");
 		return;
 	}
 
@@ -333,12 +331,17 @@ export async function compileDocument(
 
 	// Detect biblio backend from source content (and included project files) as a refinement
 	const detectedBackend = detectBiblioBackend(sourceContent, projectFiles);
-	if (recipeConfig.bibtexEnabled && recipeConfig.biblioBackend !== detectedBackend) {
+	if (
+		recipeConfig.bibtexEnabled &&
+		recipeConfig.biblioBackend !== detectedBackend
+	) {
 		appendLog(
 			`[TeXWASM] Biblio backend override: source indicates "${detectedBackend}", recipe specifies "${recipeConfig.biblioBackend}". Using source-detected backend.`,
 		);
 	}
-	const effectiveBackend = recipeConfig.bibtexEnabled ? detectedBackend : recipeConfig.biblioBackend;
+	const effectiveBackend = recipeConfig.bibtexEnabled
+		? detectedBackend
+		: recipeConfig.biblioBackend;
 
 	// Pre-scan for packages and download missing ones ones
 	let extraFiles: { targetPath: string; content: Uint8Array }[] = [];
@@ -382,8 +385,10 @@ export async function compileDocument(
 		// system font index (host-installed fonts). Workspace wins on
 		// collision.
 		const workspaceIndex = buildFontIndex(workspaceRoots, sourceDir);
-		let systemIndex: Map<string, import("../engine/fontResolver").FontIndexEntry> =
-			new Map();
+		let systemIndex: Map<
+			string,
+			import("../engine/fontResolver").FontIndexEntry
+		> = new Map();
 		if (compiler) {
 			try {
 				const cacheDir = getFontIndexDir(compiler.extensionContext);
@@ -435,8 +440,12 @@ export async function compileDocument(
 
 			// Collect all rewritten references from root + sub-files
 			// so we know which system fonts to mount into MEMFS.
-			const allRewritten: Array<{ command: string; from: string; to: string; line: number }> =
-				[...result.rewritten];
+			const allRewritten: Array<{
+				command: string;
+				from: string;
+				to: string;
+				line: number;
+			}> = [...result.rewritten];
 
 			// Also rewrite \setmainfont etc. in included sub-files
 			let subRewrites = 0;
@@ -486,7 +495,10 @@ export async function compileDocument(
 						);
 						if (!entry) continue;
 						const mountPath = path
-							.relative(sourceDir, path.join(sourceDir, `${entry.stem}${entry.ext}`))
+							.relative(
+								sourceDir,
+								path.join(sourceDir, `${entry.stem}${entry.ext}`),
+							)
 							.replace(/\\/g, "/");
 						effectiveProjectFiles = [
 							...effectiveProjectFiles,
@@ -547,9 +559,12 @@ export async function compileDocument(
 						if (attempted.has(packageName)) break;
 						attempted.add(packageName);
 						try {
-							const entries = await packageCache.downloadPackage(packageName, (msg) => {
-								appendLog(`[TeXWASM] ${msg}`);
-							});
+							const entries = await packageCache.downloadPackage(
+								packageName,
+								(msg) => {
+									appendLog(`[TeXWASM] ${msg}`);
+								},
+							);
 							if (entries.length > 0) {
 								retryExtraFiles.push(...entries);
 								addedNew = true;
@@ -566,7 +581,10 @@ export async function compileDocument(
 				}
 
 				// Deduplicate by targetPath (cached packages may be re-added across rounds)
-				const deduped = new Map<string, { targetPath: string; content: Uint8Array }>();
+				const deduped = new Map<
+					string,
+					{ targetPath: string; content: Uint8Array }
+				>();
 				for (const e of retryExtraFiles) {
 					deduped.set(e.targetPath, e);
 				}

@@ -1,13 +1,18 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { getRootDocument } from "../config/settings";
-import { hasDocumentClass, parseMagicComments } from "./magicComments";
 import { fileExists, readFile } from "../utils/fs";
+import { hasDocumentClass, parseMagicComments } from "./magicComments";
 
 export interface RootDocumentResult {
 	rootPath: string;
 	rootContent: string;
-	method: "setting" | "magicComment" | "selfDetected" | "workspaceScan" | "fallback";
+	method:
+		| "setting"
+		| "magicComment"
+		| "selfDetected"
+		| "workspaceScan"
+		| "fallback";
 }
 
 export async function resolveRootDocument(
@@ -35,7 +40,11 @@ export async function resolveRootDocument(
 		if (resolved && fileExists(resolved)) {
 			const content = readFile(resolved);
 			if (content !== undefined) {
-				return { rootPath: resolved, rootContent: content, method: "magicComment" };
+				return {
+					rootPath: resolved,
+					rootContent: content,
+					method: "magicComment",
+				};
 			}
 		}
 	}
@@ -96,7 +105,8 @@ async function scanWorkspaceForRoot(
 			fileUri,
 			content,
 			includesSource: referencesSource(content, sourceBasename),
-			distance: path.relative(sourceDir, path.dirname(fileUri.fsPath))
+			distance: path
+				.relative(sourceDir, path.dirname(fileUri.fsPath))
 				.split(path.sep)
 				.filter((s) => s && s !== ".").length,
 		});
@@ -113,14 +123,14 @@ async function scanWorkspaceForRoot(
 		return a.distance - b.distance;
 	});
 
-	return { rootPath: candidates[0].fileUri.fsPath, rootContent: candidates[0].content };
+	return {
+		rootPath: candidates[0].fileUri.fsPath,
+		rootContent: candidates[0].content,
+	};
 }
 
 function referencesSource(content: string, sourceBasename: string): boolean {
-	const patterns = [
-		/\\input\s*\{([^}]+)\}/g,
-		/\\include\s*\{([^}]+)\}/g,
-	];
+	const patterns = [/\\input\s*\{([^}]+)\}/g, /\\include\s*\{([^}]+)\}/g];
 	for (const p of patterns) {
 		let m: RegExpExecArray | null;
 		p.lastIndex = 0;
@@ -144,10 +154,7 @@ function resolveSettingRootPath(
 	return undefined;
 }
 
-function resolveMagicRootPath(
-	rootPath: string,
-	sourceDir: string,
-): string {
+function resolveMagicRootPath(rootPath: string, sourceDir: string): string {
 	if (path.isAbsolute(rootPath)) {
 		return rootPath;
 	}

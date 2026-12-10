@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
 import { AssetManager, showAssetDownloadError } from "./cache/assetManager";
 import { PackageCache } from "./cache/packageCache";
+import { getFontIndexDir } from "./cache/storage";
 import { cleanAuxiliaryFiles } from "./commands/clean";
-import { createHelloWorldFile } from "./commands/helloWorld";
 import {
 	compileDocument,
 	setCompiler,
@@ -10,6 +10,7 @@ import {
 	setStatusChangeHandler,
 } from "./commands/compile";
 import { compileWith } from "./commands/compileWith";
+import { createHelloWorldFile } from "./commands/helloWorld";
 import { setCompilerRef, stopCompilation } from "./commands/stop";
 import { synctexForward } from "./commands/synctex";
 import { viewLog } from "./commands/viewLog";
@@ -24,9 +25,11 @@ import { clearDiagnostics } from "./diagnostics/latexDiagnostics";
 import { Compiler } from "./engine/compiler";
 import type { StatusState } from "./engine/types";
 import { appendLog, disposeOutputChannel } from "./output/outputChannel";
-import { getFontIndexDir } from "./cache/storage";
 import { formatLatex } from "./utils/latexFormatter";
-import { getOrBuildSystemFontIndex, invalidateSystemFontIndex } from "./utils/systemFonts";
+import {
+	getOrBuildSystemFontIndex,
+	invalidateSystemFontIndex,
+} from "./utils/systemFonts";
 
 let statusBarItem: vscode.StatusBarItem;
 let statusState: StatusState = "idle";
@@ -123,21 +126,19 @@ export function activate(context: vscode.ExtensionContext): void {
 		void viewPdf();
 	});
 
-		const downloadEngineCmd = vscode.commands.registerCommand(
-			"texwasm.downloadEngine",
-			async () => {
-				const assetManager = new AssetManager(context);
-				const result = await assetManager.ensureAssets();
-				if (result) {
-					vscode.window.showInformationMessage("TeXWASM: Engine assets ready.");
-				} else {
-					await showAssetDownloadError(
-						"Failed to download engine assets.",
-					);
-					throw new Error("Failed to download engine assets.");
-				}
-			},
-		);
+	const downloadEngineCmd = vscode.commands.registerCommand(
+		"texwasm.downloadEngine",
+		async () => {
+			const assetManager = new AssetManager(context);
+			const result = await assetManager.ensureAssets();
+			if (result) {
+				vscode.window.showInformationMessage("TeXWASM: Engine assets ready.");
+			} else {
+				await showAssetDownloadError("Failed to download engine assets.");
+				throw new Error("Failed to download engine assets.");
+			}
+		},
+	);
 
 	const clearPkgCacheCmd = vscode.commands.registerCommand(
 		"texwasm.clearPackageCache",
@@ -188,9 +189,8 @@ export function activate(context: vscode.ExtensionContext): void {
 	);
 
 	// Format Document support for LaTeX: indents the contents of environments.
-	const formatProvider = vscode.languages.registerDocumentFormattingEditProvider(
-		"latex",
-		{
+	const formatProvider =
+		vscode.languages.registerDocumentFormattingEditProvider("latex", {
 			provideDocumentFormattingEdits(document) {
 				const source = document.getText();
 				const formatted = formatLatex(source, getIndentString(document));
@@ -207,8 +207,7 @@ export function activate(context: vscode.ExtensionContext): void {
 					),
 				];
 			},
-		},
-	);
+		});
 
 	// Show the getting-started walkthrough once, the first time the extension
 	// is activated in a new installation. VS Code's built-in open-on-install

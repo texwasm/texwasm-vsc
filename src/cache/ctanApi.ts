@@ -3,8 +3,8 @@ import * as http from "node:http";
 import * as https from "node:https";
 import * as path from "node:path";
 import * as zlib from "node:zlib";
-import * as tar from "tar";
 import AdmZip from "adm-zip";
+import * as tar from "tar";
 
 const CTAN_JSON_API = "https://www.ctan.org/json/2.0";
 const CTAN_MIRROR = "https://mirrors.ctan.org";
@@ -43,25 +43,29 @@ function httpsGet(url: string, depth = 0): Promise<string> {
 	return new Promise((resolve, reject) => {
 		const protocol = url.startsWith("https") ? https : http;
 		const agent = url.startsWith("https") ? HTTPS_AGENT : HTTP_AGENT;
-		const req = protocol.get(url, { timeout: REQUEST_TIMEOUT, agent }, (res) => {
-			if (res.statusCode && res.statusCode >= 301 && res.statusCode <= 308) {
-				const location = res.headers.location;
-				if (location) {
-					const nextUrl = location.startsWith("http")
-						? location
-						: new URL(location, url).href;
-					httpsGet(nextUrl, depth + 1).then(resolve, reject);
+		const req = protocol.get(
+			url,
+			{ timeout: REQUEST_TIMEOUT, agent },
+			(res) => {
+				if (res.statusCode && res.statusCode >= 301 && res.statusCode <= 308) {
+					const location = res.headers.location;
+					if (location) {
+						const nextUrl = location.startsWith("http")
+							? location
+							: new URL(location, url).href;
+						httpsGet(nextUrl, depth + 1).then(resolve, reject);
+						return;
+					}
+				}
+				if (res.statusCode !== 200) {
+					reject(new Error(`HTTP ${res.statusCode} for ${url}`));
 					return;
 				}
-			}
-			if (res.statusCode !== 200) {
-				reject(new Error(`HTTP ${res.statusCode} for ${url}`));
-				return;
-			}
-			const chunks: Buffer[] = [];
-			res.on("data", (chunk: Buffer) => chunks.push(chunk));
-			res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-		});
+				const chunks: Buffer[] = [];
+				res.on("data", (chunk: Buffer) => chunks.push(chunk));
+				res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+			},
+		);
 		req.on("error", reject);
 		req.on("timeout", () => {
 			req.destroy();
@@ -107,9 +111,7 @@ export function getSourceZipUrl(pkgInfo: CtanPackageInfo): string | null {
 	return `${CTAN_MIRROR}${ctanPath}.zip`;
 }
 
-function collectBuffer(
-	res: http.IncomingMessage,
-): Promise<Buffer> {
+function collectBuffer(res: http.IncomingMessage): Promise<Buffer> {
 	return new Promise((resolve, reject) => {
 		const chunks: Buffer[] = [];
 		res.on("data", (chunk: Buffer) => chunks.push(chunk));

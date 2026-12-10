@@ -46,7 +46,10 @@ export function deleteFiles(directory: string, extensions: string[]): void {
 	}
 }
 
-export function deleteFilesRecursive(directory: string, extensions: string[]): void {
+export function deleteFilesRecursive(
+	directory: string,
+	extensions: string[],
+): void {
 	if (!fs.existsSync(directory)) return;
 	const entries = fs.readdirSync(directory, { withFileTypes: true });
 	for (const entry of entries) {

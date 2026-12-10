@@ -137,8 +137,7 @@ export function countWordsInSource(source: string): WordCountStats {
 	let body = source;
 	if (docStart >= 0) {
 		const docEnd = source.indexOf("\\end{document}", docStart);
-		const end =
-			docEnd >= 0 ? docEnd + "\\end{document}".length : source.length;
+		const end = docEnd >= 0 ? docEnd + "\\end{document}".length : source.length;
 		body = source.slice(docStart, end);
 	}
 
@@ -344,7 +343,11 @@ function skipToEnd(src: string, i: number, env: string): number {
 	return idx < 0 ? src.length : idx + pattern.length;
 }
 
-function handleInlineMath(src: string, i: number, stats: WordCountStats): number {
+function handleInlineMath(
+	src: string,
+	i: number,
+	stats: WordCountStats,
+): number {
 	if (src[i + 1] === "$") {
 		const close = src.indexOf("$$", i + 2);
 		return close < 0 ? src.length : close + 2;

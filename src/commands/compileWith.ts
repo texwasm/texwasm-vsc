@@ -1,5 +1,9 @@
 import * as vscode from "vscode";
-import { getRecipeTools, getRecipes, setLastUsedRecipe } from "../config/settings";
+import {
+	getRecipes,
+	getRecipeTools,
+	setLastUsedRecipe,
+} from "../config/settings";
 import { compileDocument } from "./compile";
 
 export async function compileWith(): Promise<void> {

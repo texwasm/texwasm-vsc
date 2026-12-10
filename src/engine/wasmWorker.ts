@@ -104,7 +104,8 @@ async function loadBiberFactory(): Promise<BiberFactory> {
 	}
 	// biber.js is an Emscripten MODULARIZE factory (CommonJS export).
 	const mod = require(biberJsPath) as BiberFactory | { default: BiberFactory };
-	biberFactoryGlobal = (mod as { default?: BiberFactory }).default ?? (mod as BiberFactory);
+	biberFactoryGlobal =
+		(mod as { default?: BiberFactory }).default ?? (mod as BiberFactory);
 	return biberFactoryGlobal;
 }
 
@@ -145,7 +146,22 @@ function writeFiles(
 // Extensions mounted from CTAN packages. .sty/.cls/.bbx/... are LaTeX inputs;
 // .tex is needed for generic packages (e.g. xstring.sty does \input xstring.tex);
 // .lua is needed for runtime Lua modules (e.g. polyglossia, fontspec).
-const MOUNTABLE_EXTENSIONS = new Set([".sty", ".cls", ".def", ".cfg", ".fd", ".ltx", ".clo", ".bbx", ".cbx", ".lbx", ".ldf", ".dfu", ".tex", ".lua"]);
+const MOUNTABLE_EXTENSIONS = new Set([
+	".sty",
+	".cls",
+	".def",
+	".cfg",
+	".fd",
+	".ltx",
+	".clo",
+	".bbx",
+	".cbx",
+	".lbx",
+	".ldf",
+	".dfu",
+	".tex",
+	".lua",
+]);
 
 function mountExtraFiles(
 	M: EmscriptenModule,
@@ -178,10 +194,7 @@ function readAllFiles(
 				if (M.FS.isDir(stat.mode)) {
 					walk(fullPath, relPath);
 				} else {
-					out.set(
-						relPath,
-						M.FS.readFile(fullPath, { encoding: "binary" }),
-					);
+					out.set(relPath, M.FS.readFile(fullPath, { encoding: "binary" }));
 				}
 			} catch {}
 		}
@@ -322,12 +335,17 @@ async function runBiber(
 	const projectDir = "/project";
 	try {
 		const factory = await loadBiberFactory();
-		const bcfPath = path.posix.join(projectDir, texName.replace(/\.tex$/i, ".bcf"));
+		const bcfPath = path.posix.join(
+			projectDir,
+			texName.replace(/\.tex$/i, ".bcf"),
+		);
 		let bcfContent = "";
 		try {
 			bcfContent = M.FS.readFile(bcfPath, { encoding: "utf8" });
 		} catch (err) {
-			console.error(`[TeXWASM] Biber failed to read .bcf at ${bcfPath}: ${err instanceof Error ? err.message : String(err)}`);
+			console.error(
+				`[TeXWASM] Biber failed to read .bcf at ${bcfPath}: ${err instanceof Error ? err.message : String(err)}`,
+			);
 			return false;
 		}
 		if (!bcfContent) {
@@ -335,7 +353,9 @@ async function runBiber(
 			return false;
 		}
 		if (bibFiles.length === 0) {
-			console.error(`[TeXWASM] Biber: no .bib files available to process ${bcfPath}`);
+			console.error(
+				`[TeXWASM] Biber: no .bib files available to process ${bcfPath}`,
+			);
 			return false;
 		}
 
@@ -393,9 +413,11 @@ async function runBiber(
 			]);
 		} catch (err) {
 			exitCode =
-				typeof err === "object" && err !== null && "status" in err &&
+				typeof err === "object" &&
+				err !== null &&
+				"status" in err &&
 				typeof (err as { status: unknown }).status === "number"
-					? ((err as { status: number }).status)
+					? (err as { status: number }).status
 					: 1;
 		}
 		if (exitCode !== 0) {
@@ -416,11 +438,16 @@ async function runBiber(
 			console.error(`[TeXWASM] Biber returned empty .bbl for ${bcfPath}`);
 			return false;
 		}
-		const bblPath = path.posix.join(projectDir, texName.replace(/\.tex$/i, ".bbl"));
+		const bblPath = path.posix.join(
+			projectDir,
+			texName.replace(/\.tex$/i, ".bbl"),
+		);
 		M.FS.writeFile(bblPath, bblOutput);
 		return true;
 	} catch (err) {
-		console.error(`[TeXWASM] Biber failed: ${err instanceof Error ? err.message : String(err)}`);
+		console.error(
+			`[TeXWASM] Biber failed: ${err instanceof Error ? err.message : String(err)}`,
+		);
 		return false;
 	}
 }
@@ -431,7 +458,12 @@ async function handleInit(request: WorkerInitRequest): Promise<void> {
 		biberAssetsDirGlobal = request.biberAssetsDir;
 		includeExtraBundleGlobal = request.includeExtraBundle;
 		// Verify assets exist
-		const required = ["busytex.js", "busytex.wasm", "texlive-basic.js", "texlive-basic.data"];
+		const required = [
+			"busytex.js",
+			"busytex.wasm",
+			"texlive-basic.js",
+			"texlive-basic.data",
+		];
 		if (includeExtraBundleGlobal) {
 			required.push("texlive-extra.js", "texlive-extra.data");
 		}
@@ -490,7 +522,12 @@ async function handleCompile(request: WorkerCompileRequest): Promise<void> {
 			files.set(texName, request.sourceContent);
 			writeFiles(M1, projectDir, files);
 
-			runEnginePass(M1, request.engine, texName, `pass 1/${request.compilationPasses}`);
+			runEnginePass(
+				M1,
+				request.engine,
+				texName,
+				`pass 1/${request.compilationPasses}`,
+			);
 
 			if (request.bibtexEnabled) {
 				const auxPath = path.posix.join(projectDir, auxName);
@@ -523,10 +560,7 @@ async function handleCompile(request: WorkerCompileRequest): Promise<void> {
 				);
 				if (hasIndexEntries(M1, idxPath)) {
 					sendLog("Running makeindex");
-					callMainSuppress(M1, [
-						"makeindex",
-						texName.replace(/\.tex$/i, ""),
-					]);
+					callMainSuppress(M1, ["makeindex", texName.replace(/\.tex$/i, "")]);
 				}
 			}
 
@@ -545,7 +579,12 @@ async function handleCompile(request: WorkerCompileRequest): Promise<void> {
 			writeFiles(M2, projectDir, savedFiles);
 
 			for (let i = 1; i < request.compilationPasses; i++) {
-				runEnginePass(M2, request.engine, texName, `pass ${i + 1}/${request.compilationPasses}`);
+				runEnginePass(
+					M2,
+					request.engine,
+					texName,
+					`pass ${i + 1}/${request.compilationPasses}`,
+				);
 			}
 
 			let logContent = "";
@@ -570,9 +609,12 @@ async function handleCompile(request: WorkerCompileRequest): Promise<void> {
 			}
 			for (const ext of auxExts) {
 				try {
-					const data = M2.FS.readFile(path.posix.join(projectDir, auxNames + ext), {
-						encoding: "binary",
-					});
+					const data = M2.FS.readFile(
+						path.posix.join(projectDir, auxNames + ext),
+						{
+							encoding: "binary",
+						},
+					);
 					auxFiles[ext] = data;
 				} catch {}
 			}

@@ -11,7 +11,9 @@ export function getAssetsDir(context: vscode.ExtensionContext): string {
 }
 
 /** Directory inside the extension root where WASM engine assets may be bundled. */
-export function getExtensionAssetsDir(context: vscode.ExtensionContext): string {
+export function getExtensionAssetsDir(
+	context: vscode.ExtensionContext,
+): string {
 	return path.join(context.extensionPath, "assets", "busytex");
 }
 
