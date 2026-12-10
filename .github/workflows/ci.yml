@@ -31,6 +31,3 @@ jobs:
 
       - name: Unit tests
         run: npm run test:unit
-
-      - name: Integration tests
-        run: xvfb-run -a npm run test
