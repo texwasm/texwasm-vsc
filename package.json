@@ -316,15 +316,14 @@
     "clean": "rimraf dist .vscode-test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@types/adm-zip": "0.6.0",
+    "@biomejs/biome": "2.6.10",
     "@types/mocha": "10.0.10",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/vscode": "1.101.0",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
-    "glob": "14.0.6",
+    "glob": "15.0.3",
     "mocha": "12.0.3",
     "rimraf": "6.1.4",
     "tsx": "4.23.15",
