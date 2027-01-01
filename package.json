@@ -330,7 +330,7 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
-    "adm-zip": "0.6.1",
+    "adm-zip": "0.7.2",
     "tar": "8.1.7"
   }
 }
